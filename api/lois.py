@@ -110,7 +110,7 @@ def lister_lois(
 
     lignes, suivant = paginer(db, requete, cles, page)
     return Page(
-        resultats=[LoiTrouvee(**en_loi(dossier), titre_surligne=surligne) for dossier, surligne in lignes],
+        resultats=[LoiTrouvee(**en_loi(dossier), titre_surligne=surligne) for dossier, surligne, *_cles in lignes],
         next_cursor=suivant,
     )
 
