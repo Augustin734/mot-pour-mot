@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from api.base import session
 from api.main import app
+from tests.api.donnees import inserer_debats
 
 
 @pytest.fixture
@@ -22,3 +23,9 @@ def client(connexion: Connection) -> Iterator[TestClient]:
     app.dependency_overrides[session] = session_de_test
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def debats(connexion: Connection) -> Connection:
+    inserer_debats(connexion)
+    return connexion

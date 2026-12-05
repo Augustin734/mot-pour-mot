@@ -5,8 +5,9 @@ Pagination « keyset » plutôt qu'OFFSET : le curseur contient les valeurs de t
 grandit pas avec son rang, et une ligne ajoutée par le run de nuit ne décale pas les pages
 déjà vues. Le curseur est opaque pour le client (JSON encodé en base64url).
 
-Toutes les clés de tri sont décroissantes et la dernière est un identifiant unique : la
-comparaison de tuples (a, b) < (x, y) de PostgreSQL suffit alors à reprendre la liste.
+Toutes les clés de tri vont dans le même sens (décroissant par défaut) et la dernière est
+un identifiant unique : la comparaison de tuples (a, b) < (x, y) de PostgreSQL suffit alors
+à reprendre la liste.
 """
 
 import base64
@@ -63,18 +64,22 @@ def decoder_curseur(curseur: str, cles: Sequence[ColumnElement]) -> list[Any]:
 
 
 def paginer(
-    db: Session, requete: Select, cles: Sequence[ColumnElement], page: Pagination
+    db: Session,
+    requete: Select,
+    cles: Sequence[ColumnElement],
+    page: Pagination,
+    croissant: bool = False,
 ) -> tuple[list[Row], str | None]:
-    """Exécute une page de la requête triée par les clés (décroissantes).
+    """Exécute une page de la requête triée par les clés (décroissantes, sauf si croissant).
 
     Les lignes renvoyées ont les colonnes de la requête (accessibles par leur nom), suivies
     des clés de tri.
     """
     if page.cursor is not None:
-        requete = requete.where(tuple_(*cles) < tuple_(*decoder_curseur(page.cursor, cles)))
-    requete = (
-        requete.add_columns(*cles).order_by(*(cle.desc() for cle in cles)).limit(page.limit + 1)
-    )
+        dernier, apres = tuple_(*cles), tuple_(*decoder_curseur(page.cursor, cles))
+        requete = requete.where(dernier > apres if croissant else dernier < apres)
+    ordre = [cle.asc() if croissant else cle.desc() for cle in cles]
+    requete = requete.add_columns(*cles).order_by(*ordre).limit(page.limit + 1)
     lignes = db.execute(requete).all()
     # Une ligne de plus que demandé indique qu'il existe une page suivante.
     suivant = encoder_curseur(lignes[page.limit - 1][-len(cles):]) if len(lignes) > page.limit else None

@@ -80,12 +80,12 @@ docker-compose.yml
 - **Jalon 3 (API et recherche) : en cours** (éléments 5 et 6 du backlog ; spec : `08-specification-de-l-api.md`). Découpé en 5 PR :
   1. Lois : pagination commune, `GET /lois` (q, statut, theme) et `GET /lois/{id}` (étapes, étape courante, scrutins). Fait (PR #16).
   2. Interventions : `GET /interventions` (q, loi, groupe, depute, du, au) avec extrait surligné, `GET /interventions/{id}` (séance, point, voisines). **PR ouverte** (branche `feature/api-interventions`), en attente de relecture.
-  3. Séances : `GET /seances/{id}`, `/seances/{id}/interventions`, `/lois/{id}/seances`.
+  3. Séances : `GET /seances/{id}` (points de l'ordre du jour), `/seances/{id}/interventions` (dans l'ordre de la séance, texte entier) et `/lois/{id}/seances` (frise, sans pagination). **PR ouverte** (branche `feature/api-seances`, empilée sur la PR 2 ; à rebaser sur `develop` une fois la PR 2 mergée).
   4. Scrutins : `GET /scrutins/{id}`.
   5. Référentiel : `/groupes` et `/deputes`, pour les filtres du front.
   - Choix de la PR #16, à réutiliser : pagination *keyset* (`api/pagination.py` : curseur opaque qui encode les valeurs de tri du dernier résultat, clés toutes décroissantes terminées par l'id, liste renvoyée sous `resultats` avec `next_cursor`) ; recherche partagée (`api/recherche.py` : `websearch_to_tsquery`, pertinence `ts_rank` convertie en `double precision` car le `real` arrondi faisait sauter des lignes au curseur, surlignage `<mark>` sur du HTML échappé) ; le champ `fiche` de `GET /lois/{id}` attend le jalon 5. `paginer` renvoie les lignes entières (colonnes nommées, puis clés de tri).
   - Choix de la PR 2 (mesures en tête de `api/interventions.py`) : ne sélectionner que les colonnes affichées (charger les entités traînait les tsvector dans le tri : 1,3 s → 160 ms pour « amendement ») ; pertinence non normalisée par la longueur (sinon les interjections passent devant les discours) ; texte court rendu entier, texte long en deux fragments ; dates `du`/`au` au calendrier de Paris.
-  - La base de travail contient aussi l'échantillon de la 14e chargé au jalon 1 (séances `ECH-L14-…`, 56 764 interventions), qui apparaît dans les résultats : 375 328 interventions en tout, dont 318 564 de la 17e.
+  - La base de travail contient aussi l'échantillon de la 14e chargé au jalon 1 (séances `ECH-L14-…`, 56 764 interventions), qui apparaît dans les résultats : 375 328 interventions en tout, dont 318 564 de la 17e. Gardé pour le développement (décision de l'auteur, 5 déc. 2026), **à retirer avant la mise en ligne (jalon 9)**.
   - En fin de jalon : PR `develop` → `main`, éléments 5 et 6 du backlog passés à « Fait », chiffres de ce fichier mis à jour.
 - Questions encore ouvertes : nom de domaine, taille du modèle (1,7B ou 4B), machine dédiée ou non. À trancher aussi : `10-wireframes.md` parle des « couleurs usuelles des partis », alors que la décision retenue est celle des couleurs officielles de l'AN.
 

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from api import recherche
 from api.base import session
 from api.pagination import Page, Pagination, pagination, paginer
-from db.modeles import STATUTS_DOSSIER, TYPES_DOSSIER, Dossier, Etape, Scrutin
+from db.modeles import STATUTS_DOSSIER, TYPES_DOSSIER, Dossier, Etape, Intervention, Scrutin, Seance
 
 routeur = APIRouter(prefix="/lois", tags=["Lois"])
 
@@ -66,6 +66,15 @@ class FicheLoi(Loi):
     scrutins: list[ScrutinLoi]  # du plus récent au plus ancien
 
 
+class SeanceLoi(BaseModel):
+    id: str
+    type: str
+    debut: datetime
+    url_compte_rendu: str | None
+    url_video: str | None
+    nb_interventions: int  # interventions de la séance rattachées à cette loi
+
+
 def titre_affiche() -> ColumnElement[str]:
     return func.coalesce(Dossier.titre_court, Dossier.titre_officiel)
 
@@ -115,14 +124,19 @@ def lister_lois(
     )
 
 
+def dossier_ou_404(db: Session, id: str) -> Dossier:
+    dossier = db.get(Dossier, id)
+    if dossier is None:
+        raise HTTPException(404, f"Loi introuvable : {id}")
+    return dossier
+
+
 @routeur.get("/{id}", summary="Fiche d'une loi : étapes et scrutins")
 def lire_loi(
     db: Annotated[Session, Depends(session)],
     id: Annotated[str, Path(description="Identifiant AN du dossier (DLR…)")],
 ) -> FicheLoi:
-    dossier = db.get(Dossier, id)
-    if dossier is None:
-        raise HTTPException(404, f"Loi introuvable : {id}")
+    dossier = dossier_ou_404(db, id)
 
     etapes = db.scalars(
         select(Etape)
@@ -145,3 +159,35 @@ def lire_loi(
         etapes=[EtapeLoi.model_validate(e, from_attributes=True) for e in etapes],
         scrutins=[ScrutinLoi.model_validate(s, from_attributes=True) for s in scrutins],
     )
+
+
+@routeur.get("/{id}/seances", summary="Frise des débats d'une loi : ses séances publiques")
+def lister_seances_loi(
+    db: Annotated[Session, Depends(session)],
+    id: Annotated[str, Path(description="Identifiant AN du dossier (DLR…)")],
+) -> list[SeanceLoi]:
+    """Séances où la loi a été débattue, de la plus récente à la plus ancienne.
+
+    Une séance compte dès qu'une de ses interventions est rattachée à la loi (par le numéro
+    du texte ou par le point de l'ordre du jour, voir pipeline.liaison). Pas de pagination :
+    la loi la plus débattue de la 17e tient en 45 séances.
+    """
+    dossier_ou_404(db, id)
+    lignes = db.execute(
+        select(Seance, func.count().label("nb"))
+        .join(Intervention, Intervention.seance_id == Seance.id)
+        .where(Intervention.dossier_id == id)
+        .group_by(Seance.id)
+        .order_by(Seance.debut.desc(), Seance.id.desc())
+    ).all()
+    return [
+        SeanceLoi(
+            id=seance.id,
+            type=seance.type,
+            debut=seance.debut,
+            url_compte_rendu=seance.url_compte_rendu,
+            url_video=seance.url_video,
+            nb_interventions=nb,
+        )
+        for seance, nb in lignes
+    ]
