@@ -40,6 +40,7 @@ L'appli rapporte ce que chaque groupe a dit, dans ses propres termes et sous la 
 - Chaque indicateur affiche sa **définition**, sa **source** et ses **limites**.
 - Aucun classement « meilleur / pire député ».
 - La participation aux scrutins n'est jamais appelée « présence ».
+- **Position d'un groupe et dissidents** (proposé le 5 décembre 2026, à valider) : calculés à partir des votes nominatifs, avec la même règle pour tous. La position du groupe est celle (pour, contre, abstention) qu'ont choisie le plus de ses membres ; en cas d'égalité en tête, le groupe est « divisé ». Un dissident est un membre qui a exprimé une autre position ; ne pas prendre part au vote n'est pas une dissidence. Les non-inscrits n'ont ni position commune ni dissidents. Le champ `positionMajoritaire` de l'open data n'est pas repris, car il contredit les décomptes de l'AN pour environ 3 % des groupes de la 17e.
 
 ## Corrections
 
