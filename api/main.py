@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from api import interventions, lois
+from api import interventions, lois, seances
 from api.base import session
 from db.modeles import RunPipeline, Seance
 
@@ -90,4 +90,5 @@ def lire_statut(db: Annotated[Session, Depends(session)]) -> Statut:
 
 v1.include_router(lois.routeur)
 v1.include_router(interventions.routeur)
+v1.include_router(seances.routeur)
 app.include_router(v1)
