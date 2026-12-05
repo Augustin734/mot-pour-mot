@@ -67,16 +67,15 @@ def paginer(
 ) -> tuple[list[Row], str | None]:
     """Exécute une page de la requête triée par les clés (décroissantes).
 
-    Les lignes renvoyées gardent les colonnes de la requête, sans les clés de tri.
+    Les lignes renvoyées ont les colonnes de la requête (accessibles par leur nom), suivies
+    des clés de tri.
     """
     if page.cursor is not None:
         requete = requete.where(tuple_(*cles) < tuple_(*decoder_curseur(page.cursor, cles)))
-    # Une entité ORM compte pour une seule colonne de résultat (column_descriptions).
-    nb_colonnes = len(requete.column_descriptions)
     requete = (
         requete.add_columns(*cles).order_by(*(cle.desc() for cle in cles)).limit(page.limit + 1)
     )
     lignes = db.execute(requete).all()
     # Une ligne de plus que demandé indique qu'il existe une page suivante.
-    suivant = encoder_curseur(lignes[page.limit - 1][nb_colonnes:]) if len(lignes) > page.limit else None
-    return [ligne[:nb_colonnes] for ligne in lignes[: page.limit]], suivant
+    suivant = encoder_curseur(lignes[page.limit - 1][-len(cles):]) if len(lignes) > page.limit else None
+    return lignes[: page.limit], suivant
