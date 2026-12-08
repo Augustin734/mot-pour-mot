@@ -35,14 +35,16 @@ def scrutin(connexion: Connection) -> Connection:
         insert(Groupe),
         [
             # Insérés dans le désordre : la réponse suit l'ordre de l'hémicycle.
-            {"id": "PO_B", "legislature": 17, "sigle": "GB", "nom": "Groupe B", "couleur": "#222222", "ordre_hemicycle": 2},
-            {"id": "PO_NI", "legislature": 17, "sigle": "NI", "nom": "Non inscrit", "couleur": None, "ordre_hemicycle": 3},
+            {"id": "PO_B", "legislature": 17, "sigle": "GB", "nom": "Groupe B", "couleur": "#222222", "ordre_hemicycle": 3},
+            {"id": "PO_NI", "legislature": 17, "sigle": "NI", "nom": "Non inscrit", "couleur": None, "ordre_hemicycle": 4},
             {"id": "PO_A", "legislature": 17, "sigle": "GA", "nom": "Groupe A", "couleur": "#111111", "ordre_hemicycle": 1},
+            {"id": "PO_C", "legislature": 17, "sigle": "GC", "nom": "Groupe C", "couleur": "#333333", "ordre_hemicycle": 2},
         ],
     )
     membres = {
-        "PO_A": ["Arnaud", "Bernard", "Cyril", "Dumas", "Eymard"],
+        "PO_A": ["Arnaud", "Bernard", "Cyril", "Dumas", "Eymard", "Ferry"],
         "PO_B": ["Fabre", "Garnier", "Hamon", "Ibert"],
+        "PO_C": ["Kahn", "Lemaire", "Moreau"],
         "PO_NI": ["Jourdan"],
     }
     connexion.execute(
@@ -56,12 +58,16 @@ def scrutin(connexion: Connection) -> Connection:
         insert(Scrutin).values(
             id="VT_1", numero=1, date="2026-04-02", objet="l'ensemble du projet de loi fictif",
             type="solennel", resultat="adopte", dossier_id="DLR_X", seance_id=None,
-            pour=4, contre=3, abstentions=2, non_votants=1,
+            pour=5, contre=3, abstentions=5, non_votants=1,
         )
     )
     positions = {
-        # Groupe A : pour, avec un dissident contre et un non-votant (qui n'est pas dissident).
+        # Groupe A : pour, avec un dissident (contre) ; s'abstenir ou ne pas voter n'est pas
+        # une dissidence.
         "Arnaud": "pour", "Bernard": "pour", "Cyril": "pour", "Dumas": "contre", "Eymard": "non_votant",
+        "Ferry": "abstention",
+        # Groupe C : abstention ; voter pour n'est alors pas voter contre son groupe.
+        "Kahn": "abstention", "Lemaire": "abstention", "Moreau": "pour",
         # Groupe B : autant de contre que d'abstentions, donc divisé, sans dissident.
         "Fabre": "contre", "Garnier": "abstention", "Hamon": "contre", "Ibert": "abstention",
         "Jourdan": "pour",
@@ -82,18 +88,21 @@ def test_resultat_d_un_scrutin(client: TestClient, scrutin: Connection) -> None:
     corps = client.get("/api/v1/scrutins/VT_1").json()
 
     assert corps["objet"] == "l'ensemble du projet de loi fictif"
-    assert (corps["resultat"], corps["pour"], corps["contre"]) == ("adopte", 4, 3)
+    assert (corps["resultat"], corps["pour"], corps["contre"]) == ("adopte", 5, 3)
     assert corps["loi"] == {"id": "DLR_X", "titre": "Projet de loi fictif"}
-    assert [g["sigle"] for g in corps["groupes"]] == ["GA", "GB", "NI"]  # ordre de l'hémicycle
+    assert [g["sigle"] for g in corps["groupes"]] == ["GA", "GC", "GB", "NI"]  # ordre de l'hémicycle
 
 
 def test_tableau_par_groupe_et_dissidents(client: TestClient, scrutin: Connection) -> None:
-    a, b, ni = client.get("/api/v1/scrutins/VT_1").json()["groupes"]
+    a, c, b, ni = client.get("/api/v1/scrutins/VT_1").json()["groupes"]
 
-    assert (a["position"], a["pour"], a["contre"], a["abstentions"], a["non_votants"]) == ("pour", 3, 1, 0, 1)
+    assert (a["position"], a["pour"], a["contre"], a["abstentions"], a["non_votants"]) == ("pour", 3, 1, 1, 1)
+    # Seul Dumas a voté contre son groupe : Ferry (abstention) et Eymard (non-votant) non.
     assert a["dissidents"] == [
         {"depute_id": "PA_Dumas", "nom": "Dumas", "prenom": "Camille", "position": "contre"}
     ]
+    # Un groupe qui s'abstient n'a pas de position à contredire.
+    assert c["position"] == "abstention" and c["dissidents"] == []
     assert b["position"] == "divise" and b["dissidents"] == []
     # Les non-inscrits ne forment pas un groupe : ni position commune, ni dissidents.
     assert ni["position"] is None and ni["dissidents"] == [] and ni["pour"] == 1
@@ -102,9 +111,9 @@ def test_tableau_par_groupe_et_dissidents(client: TestClient, scrutin: Connectio
 def test_votes_par_depute_pour_l_hemicycle(client: TestClient, scrutin: Connection) -> None:
     votes = client.get("/api/v1/scrutins/VT_1").json()["votes"]
 
-    assert len(votes) == 10
+    assert len(votes) == 14
     # Groupes de gauche à droite, puis noms : l'ordre où dessiner les sièges.
-    assert [v["nom"] for v in votes[:5]] == ["Arnaud", "Bernard", "Cyril", "Dumas", "Eymard"]
+    assert [v["nom"] for v in votes[:7]] == ["Arnaud", "Bernard", "Cyril", "Dumas", "Eymard", "Ferry", "Kahn"]
     assert votes[-1] == {
         "depute_id": "PA_Jourdan", "nom": "Jourdan", "prenom": "Camille",
         "groupe_id": "PO_NI", "position": "pour", "par_delegation": False,

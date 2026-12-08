@@ -5,8 +5,10 @@ règle pour tous les groupes (charte de neutralité) :
 - la position du groupe est celle (pour, contre, abstention) qu'ont choisie le plus de ses
   membres ; en cas d'égalité en tête, le groupe est « divise » ; sans aucun vote exprimé,
   « pas_exprime » ;
-- un dissident est un membre qui a exprimé une autre position que celle du groupe ; ne pas
-  prendre part au vote n'est pas une dissidence ;
+- un dissident est un membre qui a voté contre la position de son groupe : pour quand le
+  groupe vote contre, contre quand il vote pour (décidé par l'auteur le 8 décembre 2026).
+  S'abstenir, ne pas prendre part au vote ou être absent n'est pas une dissidence, et un
+  groupe qui s'abstient ou qui est divisé n'a pas de dissidents ;
 - les non-inscrits ne forment pas un groupe : ni position commune, ni dissidents.
 
 Le champ positionMajoritaire de l'open data n'est pas repris : il contredit les décomptes
@@ -30,6 +32,8 @@ from db.modeles import Depute, Dossier, Groupe, Scrutin, Vote
 routeur = APIRouter(prefix="/scrutins", tags=["Scrutins"])
 
 POSITIONS_EXPRIMEES = ("pour", "contre", "abstention")
+# Vote d'un dissident selon la position de son groupe : seul le vote opposé compte.
+VOTE_OPPOSE = {"pour": "contre", "contre": "pour"}
 # Sigle de l'organe qui regroupe les députés non inscrits dans l'open data de l'AN.
 SIGLE_NON_INSCRITS = "NI"
 
@@ -125,9 +129,7 @@ def lire_scrutin(
         dissidents = [
             Dissident(depute_id=vote.depute_id, nom=nom, prenom=prenom, position=vote.position)
             for vote, nom, prenom in votes
-            if position in POSITIONS_EXPRIMEES
-            and vote.position in POSITIONS_EXPRIMEES
-            and vote.position != position
+            if position in VOTE_OPPOSE and vote.position == VOTE_OPPOSE[position]
         ]
         tableau.append(
             GroupeScrutin(
