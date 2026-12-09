@@ -20,10 +20,11 @@ Appli web open source qui montre, loi par loi, ce que chaque groupe politique de
 | Schéma | SQLAlchemy 2.0 + migrations Alembic, modèles partagés entre pipeline et API ; `texte` identifié par (legislature, numero) ; `cree_le` / `maj_le` sur les tables open data (1er nov. 2026) |
 | API | FastAPI, lecture seule, préfixe `/api/v1` (ADR-003, spec : `08-specification-de-l-api.md`) |
 | Front | React + Next.js, mobile d'abord (ADR-010) |
-| Pipeline | Python, run de nuit lancé par le Planificateur de tâches Windows ; c'est le seul composant qui écrit en base |
+| Pipeline | Python ; c'est le seul composant qui écrit en base. Pas de run de nuit pour l'instant (le PC n'est pas allumé la nuit, 9 déc. 2026) : la collecte est lancée au début de chaque session de travail (voir « Façon de travailler »). Le run de nuit par le Planificateur de tâches reste la cible pour une machine allumée en permanence |
 | IA | Qwen3 1,7B ou 4B, fine-tuné en QLoRA (Unsloth sous WSL2) sur une RTX 3060 12 Go, servi par Ollama ou llama.cpp, hors Docker (ADR-004) |
 | Déploiement | Docker Compose pour la base, l'API et le front (ADR-009) ; Cloudflare Tunnel pour ouvrir aux amis (la box est une Livebox : aucun port ouvert) ; mise en ligne tardive, le local d'abord |
 | Machines | Tout sur le PC jusqu'à la mise en ligne ; à terme, un serveur (base, API, front) et le PC à GPU (run de nuit : pipeline et modèle) qui écrit dans la base à distance (9 déc. 2026). Règles à suivre dès maintenant : section « Préparer la séparation en deux machines » |
+| Domaine | **mpm-an.fr** (choisi le 9 déc. 2026, pas encore acheté). Comme il contient « an », le site affiche « Site indépendant, sans lien avec l'Assemblée nationale » (charte de neutralité) |
 | Licence du code | AGPL-3.0 |
 | Données | L'open data AN fait foi (Licence Ouverte 2.0). Tricoteuses complète (ODbL : une base dérivée publiée reste sous ODbL). Datan sert au contrôle. |
 | Ordre des groupes | Toujours celui de l'hémicycle, de gauche à droite (`groupe.ordre_hemicycle`, tiré de `pipeline/reference/ordre_hemicycle.csv`) |
@@ -32,7 +33,7 @@ Appli web open source qui montre, loi par loi, ce que chaque groupe politique de
 
 ## Principes non négociables
 
-1. **Aucune citation sans vérification** : un extrait n'est publié que s'il existe mot pour mot (après normalisation des espaces et de la ponctuation) dans l'intervention liée (ADR-008).
+1. **Aucune citation sans vérification** : un extrait n'est publié que s'il existe mot pour mot (après normalisation des espaces et de la ponctuation) dans l'intervention liée (ADR-008). La référence est le compte rendu officiel de l'AN, qui remet en forme l'oral : la page Méthode le précise.
 2. **Neutralité** : l'appli ne juge jamais qui a raison et traite tous les groupes de la même façon (`11-charte-de-neutralite.md`).
 3. **Les sorties IA sont versionnées** et jamais écrasées (ADR-007).
 4. **Les identifiants AN sont conservés** comme clés (PA… pour un acteur, PO… pour un organe), ce qui rend la collecte idempotente.
@@ -100,11 +101,12 @@ docker-compose.yml
   - Bilan : 13 routes, 137 tests ; recherche à 190 ms au pire (critère de la roadmap : 500 ms). Conteneur de l'API reconstruit le 9 déc. 2026.
 - **Jalon 4 (première version utile, sans IA) : en cours** : écrans Chercher, fiche loi avec frise des débats, détail des séances, hémicycle d'un vote et Chiffres de base, sur cette API. Il faudra aussi la route `/chiffres/composition` et les en-têtes de cache de la spec.
 - Questions encore ouvertes :
-  - **Nom de domaine**, à trancher avant le jalon 9 : mot-pour-mot.fr était envisagé, mais il est déjà enregistré (depuis le 9 oct. 2026), comme motpourmot.fr (depuis 2024).
+  - **Génération des fiches IA sans run de nuit**, à trancher au jalon 6 : à la demande pendant une session, ou sur le futur serveur.
   - **Taille du modèle** : Qwen3 1,7B ou 4B, tranchée au jalon 7 par l'évaluation, pas a priori.
 
 ## Façon de travailler attendue
 
+- **Au début de chaque session de travail**, lancer la collecte (`uv run python -m pipeline.collecte`, quelques minutes) avant le reste, et signaler les nouvelles séances. Elle est idempotente : sans nouveauté, rien ne change.
 - Avancer par petites étapes vérifiables, avec des tests (pytest) pour les parseurs, l'API et le schéma.
 - Expliquer brièvement les choix techniques non évidents : l'auteur doit pouvoir les défendre en entretien.
 - Si une demande contredit le cadrage, le signaler et demander avant de changer une décision.

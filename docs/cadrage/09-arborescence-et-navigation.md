@@ -25,7 +25,7 @@ flowchart TD
     COMP --> GUIDE --> TERME
 ```
 
-*Pied de page sur toutes les pages : Méthode · Statut des données · Mentions légales · Signaler une erreur.*
+*Pied de page sur toutes les pages : Méthode · Statut des données · Mentions légales · Signaler une erreur, et la mention « Site indépendant, sans lien avec l'Assemblée nationale » (charte de neutralité).*
 
 En pointillés : le raccourci de la recherche vers une séance. L'onglet Chiffres existe dès la V1 en version de base (composition, participation) et se complète en V1.1.
 

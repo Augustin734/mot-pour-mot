@@ -43,6 +43,13 @@ Le cœur de la V1 est faisable avec la séance publique : le XML de l'Assemblée
 | Fraîcheur | L'export des séances n'est pas daté du jour ; Tricoteuses fournit un suivi en temps réel. | AN comme référence, Tricoteuses pour la fraîcheur |
 | Licence Tricoteuses | ODbL 1.0 : attribution et partage à l'identique des bases dérivées. | Une base publiée qui en dérive doit rester sous ODbL |
 
+## Fidélité et délai du compte rendu (vérifié le 9 décembre 2026)
+
+D'après la [Fiche 50 de l'AN](https://www.assemblee-nationale.fr/dyn/contenu/telechargement/629125/file/Fiche%2050%20-%20La%20s%C3%A9ance%20pl%C3%A9ni%C3%A8re.pdf) :
+
+- le compte rendu intégral est le procès-verbal de la séance. Il est rédigé à partir des notes et de l'enregistrement, et remis en forme : hésitations et maladresses de l'oral sont retirées, la pensée de l'orateur est respectée, et les orateurs peuvent y faire des modifications purement formelles. Nos citations sont donc exactes par rapport à ce texte, pas à la parole prononcée (charte de neutralité) ;
+- il est en ligne environ 6 heures après les séances du matin et de l'après-midi, le lendemain pour les séances de nuit, puis transmis au Journal officiel sous 24 heures environ. L'open data étant exportée chaque jour, une séance arrive en base au plus tard un ou deux jours après, d'abord en version provisoire. Délai réel à mesurer quand la collecte tournera régulièrement.
+
 ## Archives de la 17e législature (vérifié le 1er novembre 2026)
 
 Téléchargées par `python -m pipeline.telechargement`, sous `https://data.assemblee-nationale.fr/static/openData/repository/17/`. Les cinq archives étaient datées du jour même : les séances sont donc désormais exportées quotidiennement, contrairement à la vérification du 29 octobre. Le serveur renvoie `ETag` et `Last-Modified` et répond 304 à une requête conditionnelle : le run de nuit ne retéléchargera que ce qui a changé. Attention : le site répond depuis plusieurs serveurs dont les copies d'une même archive portent des dates et des ETag différents (constaté sur les scrutins). Le pipeline envoie donc la date seule (`If-Modified-Since`) et compare le contenu reçu au cache (SHA-256).
