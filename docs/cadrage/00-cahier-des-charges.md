@@ -145,7 +145,7 @@ Le pipeline ne traite que ce qui est nouveau depuis la veille. Pour partager l'a
 | Brique | Choix proposé | Pourquoi |
 | --- | --- | --- |
 | Collecte et traitement | Python | Ta stack de prédilection pour la data et l'IA |
-| Exécution planifiée | Planificateur de tâches Windows | Le run de nuit tourne là où est le GPU |
+| Exécution | Collecte lancée au début de chaque session de travail (décidé le 9 décembre 2026) | Le PC n'est pas allumé la nuit ; la collecte est idempotente et ne retélécharge que ce qui a changé. Le Planificateur de tâches reviendra avec une machine allumée en permanence |
 | Base de données | PostgreSQL (plein texte français) + pgvector | Recherche dans des centaines de milliers d'interventions ; sémantique en V1.1 |
 | API | FastAPI | Python, rapide, documentation OpenAPI automatique |
 | Front | React avec Next.js, qui appelle l'API | Responsive, mobile d'abord |
@@ -225,7 +225,8 @@ Sans échéance fixe, au rythme de quelques heures par semaine ; chaque jalon do
 
 ## Questions ouvertes
 
-- [ ] Nom du projet : « Mot pour mot », dépôt mot-pour-mot (décidé le 1er novembre 2026 ; « Hémicycle » écarté car trop proche d'Open Hémicycle). Reste le nom de domaine, à trancher avant le jalon 9 : mot-pour-mot.fr était envisagé (9 décembre 2026), mais il est déjà enregistré depuis le 9 octobre 2026, et motpourmot.fr depuis 2024. L'accès passera par Cloudflare Tunnel (la box est une Livebox : aucun port ouvert), qui demande un domaine dont les DNS sont gérés par Cloudflare, soit environ 10 €/an.
+- [x] Nom du projet : « Mot pour mot », dépôt mot-pour-mot (décidé le 1er novembre 2026 ; « Hémicycle » écarté car trop proche d'Open Hémicycle). Nom de domaine : **mpm-an.fr** (choisi le 9 décembre 2026, libre à cette date, pas encore acheté). mot-pour-mot.fr, motpourmot.fr et mpm.fr étaient déjà pris. Comme le domaine contient « an », le site affiche qu'il est indépendant de l'Assemblée (charte de neutralité). L'accès passera par Cloudflare Tunnel (la box est une Livebox : aucun port ouvert), qui demande que les DNS du domaine soient gérés par Cloudflare.
+- [ ] Génération des fiches IA sans run de nuit (à trancher au jalon 6) : le PC n'est pas allumé la nuit (9 décembre 2026), et la génération peut durer plusieurs heures en période budgétaire. Pistes : lancer la génération à la demande pendant une session de travail, ou attendre le serveur de la cible à deux machines.
 - [ ] Quelle taille de modèle (1,7B ou 4B) et quel gros modèle open-weight pour la distillation, avec une licence qui l'autorise ? Le modèle est Qwen3 (ADR-004) ; la taille se tranche au jalon 7 par comparaison sur le jeu de test fixe (protocole d'évaluation), pas a priori. Qwen3-30B-A3B (Apache 2.0) est pressenti comme professeur.
 - [x] Comptes rendus de commission : seulement en HTML et PDF, donc reportés en V1.1 (décidé le 29 octobre)
 - [x] Ordre d'affichage des groupes : celui de l'hémicycle, de la gauche vers la droite (décidé le 28 octobre)

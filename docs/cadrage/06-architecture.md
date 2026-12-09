@@ -31,6 +31,8 @@ flowchart LR
 
 ## Déroulé du run de nuit
 
+> **Pour l'instant, pas de run de nuit** (décidé le 9 décembre 2026) : le PC n'est pas allumé la nuit. La collecte (`python -m pipeline.collecte`, étapes 2 à 5) est lancée au début de chaque session de travail ; comme elle est idempotente et utilise des requêtes conditionnelles, un passage sans nouveauté ne coûte presque rien. Le déroulé ci-dessous reste la cible pour une machine allumée en permanence ; la place des étapes IA (6 et 7) sera tranchée au jalon 6.
+
 1. **Démarrage** (ex. 2 h) par le Planificateur de tâches ; un run qui a échoué la veille reprend les jours manqués.
 2. **Collecte incrémentale** : téléchargement des jeux de données modifiés depuis le dernier run.
 3. **Chargement** : insertion ou mise à jour par identifiant AN (idempotent).
@@ -47,7 +49,7 @@ flowchart LR
 | --- | --- |
 | Temps de réponse d'une recherche | Moins de 500 ms pour 95 % des requêtes |
 | Durée du run de nuit | Moins de 8 h en période budgétaire |
-| Fraîcheur des données | J+1 après publication en open data |
+| Fraîcheur des données | J+1 après publication en open data (cible) ; d'ici là, celle de la dernière session de travail |
 | Disponibilité | Au mieux, tant que le PC est allumé |
 | Données personnelles des visiteurs | Aucune stockée |
 | Reproductibilité | Installation complète avec une commande (Docker Compose) |
