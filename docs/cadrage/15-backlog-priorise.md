@@ -8,8 +8,8 @@
 | 2 | Collecte open data AN (dossiers, séances, scrutins, députés, groupes) | Données | V1 | Must | L | Fait |
 | 3 | Découpage des comptes rendus en interventions | Données | V1 | Must | L | Fait |
 | 4 | Liaison séances ↔ dossiers législatifs | Données | V1 | Must | M | Fait |
-| 5 | API : lois, séances, interventions, scrutins | Tech | V1 | Must | M | À faire |
-| 6 | Recherche plein texte (lois et interventions) | Produit | V1 | Must | M | À faire |
+| 5 | API : lois, séances, interventions, scrutins | Tech | V1 | Must | M | Fait |
+| 6 | Recherche plein texte (lois et interventions) | Produit | V1 | Must | M | Fait |
 | 7 | Écran Chercher | Produit | V1 | Must | M | À faire |
 | 8 | Fiche loi sans IA : frise, séances, hémicycle | Produit | V1 | Must | L | À faire |
 | 9 | Détail d'une séance (filtres, recherche) | Produit | V1 | Must | M | À faire |
