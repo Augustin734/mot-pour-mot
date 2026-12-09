@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from api import interventions, lois, scrutins, seances
+from api import interventions, lois, referentiel, scrutins, seances
 from api.base import session
 from db.modeles import RunPipeline, Seance
 
@@ -92,4 +92,6 @@ v1.include_router(lois.routeur)
 v1.include_router(interventions.routeur)
 v1.include_router(seances.routeur)
 v1.include_router(scrutins.routeur)
+v1.include_router(referentiel.routeur_groupes)
+v1.include_router(referentiel.routeur_deputes)
 app.include_router(v1)
