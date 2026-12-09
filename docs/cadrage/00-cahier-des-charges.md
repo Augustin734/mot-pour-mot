@@ -225,13 +225,13 @@ Sans échéance fixe, au rythme de quelques heures par semaine ; chaque jalon do
 
 ## Questions ouvertes
 
-- [ ] Nom du projet : « Mot pour mot », dépôt mot-pour-mot (décidé le 1er novembre 2026 ; « Hémicycle » écarté car trop proche d'Open Hémicycle). Reste le nom de domaine, par exemple motpourmot.fr (un domaine coûte environ 10 €/an : accepté ou sous-domaine gratuit ?)
-- [ ] Quelle taille de modèle (1,7B ou 4B) et quel gros modèle open-weight pour la distillation, avec une licence qui l'autorise ?
+- [ ] Nom du projet : « Mot pour mot », dépôt mot-pour-mot (décidé le 1er novembre 2026 ; « Hémicycle » écarté car trop proche d'Open Hémicycle). Reste le nom de domaine, à trancher avant le jalon 9 : mot-pour-mot.fr était envisagé (9 décembre 2026), mais il est déjà enregistré depuis le 9 octobre 2026, et motpourmot.fr depuis 2024. L'accès passera par Cloudflare Tunnel (la box est une Livebox : aucun port ouvert), qui demande un domaine dont les DNS sont gérés par Cloudflare, soit environ 10 €/an.
+- [ ] Quelle taille de modèle (1,7B ou 4B) et quel gros modèle open-weight pour la distillation, avec une licence qui l'autorise ? Le modèle est Qwen3 (ADR-004) ; la taille se tranche au jalon 7 par comparaison sur le jeu de test fixe (protocole d'évaluation), pas a priori. Qwen3-30B-A3B (Apache 2.0) est pressenti comme professeur.
 - [x] Comptes rendus de commission : seulement en HTML et PDF, donc reportés en V1.1 (décidé le 29 octobre)
 - [x] Ordre d'affichage des groupes : celui de l'hémicycle, de la gauche vers la droite (décidé le 28 octobre)
 - [x] Framework front : React avec Next.js (décidé le 28 octobre, ADR-010)
 - [x] Licence du code : AGPL-3.0 (décidé le 28 octobre)
-- [ ] Faut-il une machine dédiée (mini-PC) pour ne pas exposer le PC principal ?
+- [x] Machine dédiée : à terme, deux machines (décidé le 9 décembre 2026) : un serveur pour la base, l'API et le front, et le PC à GPU pour le run de nuit (pipeline et modèle), qui écrit dans la base à distance. Jusqu'à la mise en ligne, tout tourne sur le PC ; le code ne suppose rien de local (voir l'architecture).
 
 ## Sources
 
