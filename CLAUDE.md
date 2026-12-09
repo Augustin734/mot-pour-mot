@@ -77,7 +77,7 @@ ml/        dataset, entraînement, évaluation, prompts (ml/prompts/t1_position_
 api/       FastAPI, schémas, tests
 web/       front Next.js
 db/        schéma et migrations
-docs/      dossier de cadrage, ADR, méthode
+docs/      dossier de cadrage, ADR, méthode, bilans de jalon (docs/bilans/)
 docker-compose.yml
 ```
 
@@ -121,3 +121,16 @@ feature/xxx ──PR──▶ develop ──PR (fin de jalon)──▶ main
 - **Claude ouvre les PR mais ne les merge jamais** : l'auteur relit et merge lui-même. Aucune approbation n'est exigée par GitHub, car les PR sont ouvertes avec le compte de l'auteur, qui ne peut pas approuver les siennes.
 - Merge en *squash* vers `develop` (un commit par fonctionnalité), en *merge commit* vers `main`.
 - `develop` → `main` à chaque fin de jalon. Quand la CI existera, les tests devront passer avant tout merge.
+
+## Bilan de fin de jalon (demandé le 9 déc. 2026)
+
+À chaque fin de jalon, écrire `docs/bilans/jalon-NN.md`, sur le modèle de `jalon-03.md`, dans la même PR que la fermeture du jalon ou juste avant la PR `develop` → `main`. Il contient :
+- les chiffres clés ;
+- la frise des sessions et des PR ;
+- l'avancement des jalons ;
+- ce que la réalité a changé par rapport au plan ;
+- les choix techniques mesurés ;
+- les décisions datées ;
+- ce qui reste à faire.
+
+Les bilans s'enchaînent pour qu'on puisse suivre l'évolution du projet : chacun couvre le jalon écoulé et renvoie au précédent.
