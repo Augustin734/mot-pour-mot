@@ -28,7 +28,7 @@ Les wireframes sont validés depuis le 28 octobre 2026 : 11 écrans téléphone,
 
 ## Décisions de direction artistique
 
-- **Couleurs** : couleurs usuelles des partis pour les groupes ; le reste de l'interface en noir sur fond cassé, pour que seuls les groupes portent de la couleur.
+- **Couleurs** : couleurs officielles de l'AN pour les groupes (`couleurAssociee` de l'open data, décidé le 1er novembre 2026 et confirmé le 9 décembre) ; le reste de l'interface en noir sur fond cassé, pour que seuls les groupes portent de la couleur. Certaines sont très claires (HOR `#B5E2F9`, LIOT `#FFD96F`, SOC `#F5B4CE`) ou très sombres (RN `#313567`, GDR `#830E21`) : le design system (jalon 4) devra les garder lisibles sur fond cassé comme en mode sombre, par exemple avec un contour sur les points de l'hémicycle et le sigle à côté de la couleur.
 - **Pas de barres empilées** : les cartes Actu donnent un décompte en toutes lettres (« 5 groupes pour · 3 contre · 1 divisé »).
 - **Version ordinateur en deux colonnes** : contenu principal à gauche, colonne de contexte à droite (agenda, chiffres, frise, filtres), séparées par un filet.
 - **Typographie** : tout en Inter, titres gras en casse normale ; sur téléphone, texte courant en 16 px, infos secondaires en 14 px, titres de 22 à 26 px, zones cliquables d'au moins 44 px ; la police condensée est réservée au logo ; filets noirs de 1 px, boutons noirs à flèche.

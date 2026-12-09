@@ -22,11 +22,12 @@ Appli web open source qui montre, loi par loi, ce que chaque groupe politique de
 | Front | React + Next.js, mobile d'abord (ADR-010) |
 | Pipeline | Python, run de nuit lancé par le Planificateur de tâches Windows ; c'est le seul composant qui écrit en base |
 | IA | Qwen3 1,7B ou 4B, fine-tuné en QLoRA (Unsloth sous WSL2) sur une RTX 3060 12 Go, servi par Ollama ou llama.cpp, hors Docker (ADR-004) |
-| Déploiement | Docker Compose pour la base, l'API et le front (ADR-009) ; Cloudflare Tunnel pour ouvrir aux amis |
+| Déploiement | Docker Compose pour la base, l'API et le front (ADR-009) ; Cloudflare Tunnel pour ouvrir aux amis (la box est une Livebox : aucun port ouvert) ; mise en ligne tardive, le local d'abord |
+| Machines | Tout sur le PC jusqu'à la mise en ligne ; à terme, un serveur (base, API, front) et le PC à GPU (run de nuit : pipeline et modèle) qui écrit dans la base à distance (9 déc. 2026). Règles à suivre dès maintenant : section « Préparer la séparation en deux machines » |
 | Licence du code | AGPL-3.0 |
 | Données | L'open data AN fait foi (Licence Ouverte 2.0). Tricoteuses complète (ODbL : une base dérivée publiée reste sous ODbL). Datan sert au contrôle. |
 | Ordre des groupes | Toujours celui de l'hémicycle, de gauche à droite (`groupe.ordre_hemicycle`, tiré de `pipeline/reference/ordre_hemicycle.csv`) |
-| Couleurs | Couleurs officielles de l'AN pour les groupes (`couleurAssociee` de l'open data, décidé le 1er nov. 2026) ; le reste de l'interface en noir sur fond cassé |
+| Couleurs | Couleurs officielles de l'AN pour les groupes (`couleurAssociee` de l'open data, décidé le 1er nov. 2026, confirmé le 9 déc. : wireframes corrigés) ; le reste de l'interface en noir sur fond cassé. Les couleurs très claires ou très sombres devront rester lisibles (design system, jalon 4) |
 | Commissions | Les comptes rendus de commission (HTML/PDF seulement) sont reportés en V1.1 ; la V1 ne couvre que la séance publique |
 
 ## Principes non négociables
@@ -36,6 +37,16 @@ Appli web open source qui montre, loi par loi, ce que chaque groupe politique de
 3. **Les sorties IA sont versionnées** et jamais écrasées (ADR-007).
 4. **Les identifiants AN sont conservés** comme clés (PA… pour un acteur, PO… pour un organe), ce qui rend la collecte idempotente.
 5. **Rien n'est supprimé** : les corrections de l'open data mettent les lignes à jour.
+
+## Préparer la séparation en deux machines (décidé le 9 déc. 2026)
+
+Tout tourne aujourd'hui sur le PC, mais le code doit pouvoir être réparti plus tard entre un serveur (base, API, front) et le PC à GPU (pipeline, modèle) sans réécriture :
+
+- **Aucune adresse en dur** : base, modèle et services se trouvent par la configuration (`.env` : `DATABASE_URL`, puis une variable pour l'adresse du modèle Ollama ou llama.cpp). Pas de `localhost` ni de chemin absolu dans le code.
+- **Les deux blocs n'échangent que par la base** : l'API et le front ne lisent jamais le cache de téléchargement du pipeline (`donnees/`) ni ses fichiers.
+- **Le pipeline écrit par paquets et reste idempotent** : avec une base distante, une coupure réseau se rattrape au run suivant.
+- **La base n'est jamais ouverte sur le réseau** : ports liés à 127.0.0.1 ; l'écriture à distance passera par un lien chiffré (VPN ou tunnel SSH), jamais par un port ouvert sur la box.
+- **Le modèle est appelé par HTTP**, derrière la couche d'abstraction prévue par l'ADR-004 : il peut changer de machine ou de version sans toucher au pipeline.
 
 ## Données : ce qui a été vérifié (29 oct. 2026)
 
@@ -77,18 +88,20 @@ docker-compose.yml
 - **Jalon 2 (collecte) : fait** (PR #6 à #14). `python -m pipeline.collecte` enchaîne, pour une législature (17e par défaut) : téléchargement avec cache (`pipeline/telechargement.py`), acteurs et organes (`acteurs_organes.py`), dossiers et textes (`dossiers.py`), comptes rendus (`comptes_rendus.py`), scrutins (`scrutins.py`), liaison (`liaison.py`) ; le run est enregistré dans `run_pipeline`. Chaque étape a aussi sa commande. Résultat sur la 17e : 648 séances, 318 564 interventions, 80,8 % rattachées à une loi, 97,8 % des interventions de députés avec un groupe, 9 459 scrutins et 1,4 million de votes ; run complet en 3 minutes environ.
   - Choix à connaître : groupe attribué seulement aux députés et rapporteurs (pas aux ministres ni au président de séance) ; budgets rattachés par titre exact ; résolutions hors périmètre en V1 ; comptes rendus provisoires aux rangs en double mis de côté ; ordre de l'hémicycle dans `pipeline/reference/ordre_hemicycle.csv` ; l'API se connecte avec un utilisateur du rôle `lecture_seule`.
   - Pistes notées pour plus tard : type `resolution` (2,3 % des interventions), alias de titres saisis à la main, rattachement des scrutins sans dossier (62 %) par la séance.
-- **Jalon 3 (API et recherche) : fait, à fusionner dans `main`** (éléments 5 et 6 du backlog ; spec : `08-specification-de-l-api.md`). Découpé en 5 PR :
+- **Jalon 3 (API et recherche) : fait** (PR #16 à #21, passage dans `main` par la PR #22 ; éléments 5 et 6 du backlog ; spec : `08-specification-de-l-api.md`). Découpé en 5 PR :
   1. Lois : pagination commune, `GET /lois` (q, statut, theme) et `GET /lois/{id}` (étapes, étape courante, scrutins). Fait (PR #16).
   2. Interventions : `GET /interventions` (q, loi, groupe, depute, du, au) avec extrait surligné, `GET /interventions/{id}` (séance, point, voisines). Fait (PR #18).
   3. Séances : `GET /seances/{id}` (points de l'ordre du jour), `/seances/{id}/interventions` (dans l'ordre de la séance, texte entier) et `/lois/{id}/seances` (frise, sans pagination). Fait (PR #19).
   4. Scrutins : `GET /scrutins/{id}` (tableau par groupe, dissidents, votes par député dans l'ordre de l'hémicycle). Fait (PR #20). Position de groupe et dissidents calculés depuis les votes, pas repris de `positionMajoritaire` (incohérent avec les décomptes dans 3 % des cas) : règle de la charte de neutralité (décidée le 8 déc. 2026) : un dissident vote pour quand son groupe vote contre, ou l'inverse ; abstention, non-vote et absence ne sont pas des dissidences.
-  5. Référentiel : `/groupes` et `/groupes/{id}` (composition, président, membres), `/deputes` (q sans accents, groupe, en_mandat, legislature) et `/deputes/{id}` (mandats). **PR ouverte** (branche `feature/api-referentiel`). Composition lue dans les mandats datés à une date de référence (aujourd'hui, ou le dernier jour d'une législature terminée) ; président compté une fois ; groupes dissous gardés avec 0 membre. Sur la 17e : 574 députés en mandat dans 12 groupes actifs, 80 sortis.
+  5. Référentiel : `/groupes` et `/groupes/{id}` (composition, président, membres), `/deputes` (q sans accents, groupe, en_mandat, legislature) et `/deputes/{id}` (mandats). Fait (PR #21). Composition lue dans les mandats datés à une date de référence (aujourd'hui, ou le dernier jour d'une législature terminée) ; président compté une fois ; groupes dissous gardés avec 0 membre. Sur la 17e : 574 députés en mandat dans 12 groupes actifs, 80 sortis.
   - Choix de la PR #16, à réutiliser : pagination *keyset* (`api/pagination.py` : curseur opaque qui encode les valeurs de tri du dernier résultat, clés toutes décroissantes terminées par l'id, liste renvoyée sous `resultats` avec `next_cursor`) ; recherche partagée (`api/recherche.py` : `websearch_to_tsquery`, pertinence `ts_rank` convertie en `double precision` car le `real` arrondi faisait sauter des lignes au curseur, surlignage `<mark>` sur du HTML échappé) ; le champ `fiche` de `GET /lois/{id}` attend le jalon 5. `paginer` renvoie les lignes entières (colonnes nommées, puis clés de tri).
   - Choix de la PR 2 (mesures en tête de `api/interventions.py`) : ne sélectionner que les colonnes affichées (charger les entités traînait les tsvector dans le tri : 1,3 s → 160 ms pour « amendement ») ; pertinence non normalisée par la longueur (sinon les interjections passent devant les discours) ; texte court rendu entier, texte long en deux fragments ; dates `du`/`au` au calendrier de Paris.
   - La base de travail contient aussi l'échantillon de la 14e chargé au jalon 1 (séances `ECH-L14-…`, 56 764 interventions), qui apparaît dans les résultats : 375 328 interventions en tout, dont 318 564 de la 17e. Gardé pour le développement (décision de l'auteur, 5 déc. 2026), **à retirer avant la mise en ligne (jalon 9)**.
-  - Fin de jalon : éléments 5 et 6 du backlog passés à « Fait » ; reste la PR `develop` → `main`. L'API compte 13 routes et 137 tests passent.
-- **Prochaine étape : jalon 4 (première version utile, sans IA)** : écrans Chercher, fiche loi avec frise des débats, détail des séances, hémicycle d'un vote et Chiffres de base, sur cette API.
-- Questions encore ouvertes : nom de domaine, taille du modèle (1,7B ou 4B), machine dédiée ou non. À trancher aussi : `10-wireframes.md` parle des « couleurs usuelles des partis », alors que la décision retenue est celle des couleurs officielles de l'AN.
+  - Bilan : 13 routes, 137 tests ; recherche à 190 ms au pire (critère de la roadmap : 500 ms). Conteneur de l'API reconstruit le 9 déc. 2026.
+- **Jalon 4 (première version utile, sans IA) : en cours** : écrans Chercher, fiche loi avec frise des débats, détail des séances, hémicycle d'un vote et Chiffres de base, sur cette API. Il faudra aussi la route `/chiffres/composition` et les en-têtes de cache de la spec.
+- Questions encore ouvertes :
+  - **Nom de domaine**, à trancher avant le jalon 9 : mot-pour-mot.fr était envisagé, mais il est déjà enregistré (depuis le 9 oct. 2026), comme motpourmot.fr (depuis 2024).
+  - **Taille du modèle** : Qwen3 1,7B ou 4B, tranchée au jalon 7 par l'évaluation, pas a priori.
 
 ## Façon de travailler attendue
 

@@ -68,4 +68,9 @@ docker-compose.yml
 
 - **Docker Compose** lance la base, l'API et le front ; le modèle tourne directement sur Windows ou WSL2 pour accéder au GPU sans complexité.
 - **Sauvegarde** : dump PostgreSQL hebdomadaire sur un second disque.
-- **Migration future** : la même composition peut tourner sur un VPS ; seul le run de nuit (GPU) reste sur le PC et pousse en base à distance.
+- **Cible à deux machines** (décidé le 9 décembre 2026) : un serveur (mini-PC ou VPS) fait tourner la base, l'API et le front, et le PC à GPU garde le run de nuit (pipeline et modèle), qui écrit dans la base à distance. Jusqu'à la mise en ligne, tout tourne sur le PC. Pour que la séparation ne coûte rien plus tard :
+  - toute adresse vient de la configuration (`DATABASE_URL`, puis l'adresse du modèle), jamais d'un `localhost` ou d'un chemin écrit dans le code ;
+  - les deux machines n'échangent que par la base : l'API ne lit jamais le cache de téléchargement du pipeline (`donnees/`) ;
+  - le pipeline écrit par paquets et reste idempotent : une coupure réseau se rattrape au run suivant ;
+  - la base n'est jamais ouverte sur le réseau : l'écriture à distance passe par un lien chiffré (VPN ou tunnel SSH), pas par un port ouvert sur la box ;
+  - l'accès public passe par Cloudflare Tunnel depuis le serveur.
